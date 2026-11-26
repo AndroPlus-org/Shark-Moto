@@ -1,0 +1,138 @@
+[+] pid=12756 cpu=2
+[trace] expanded buffer_size_kb 1410 -> 4096
+[ids] page_alloc=320 page_free=318 pairs=1029 votes=1025
+[calib] timers=512
+[base] made=512 timers=512 pages=24 best=0xffffff8000000000 count=491
+[cred] attempt=0 child=12759 R=0xffffff8a6e402e40 site_low=0x13a654 recs=1 task=0xffffff8b0958d200 task_recs=1
+[+] child=12759 cred=0xffffff8a6e402e40 target=0xffffff8a6e402e48
+[+] stage real_cred target=0xffffff8b0958db00 mode=fake attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=98 recs=2048 kept=2048
+[+] plant1 marker off=0x1f80
+[+] plant1 fake cred off=0x1760 blob=0x1f00 sec=0xffffff8a94fa7f00
+[slab] pre-exec active=4830 total=4830
+[+] plant1 V=0xffffff8a94fa7680 A=0xffffff8a94fa7760 pfn=0xa94fa7 slab=0xa94fa6 slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12760 etid=12770 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 25ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=fake target=0xffffff8b0958db00
+[+] stage fake_cred target=0xffffff8b0958db08 mode=fake attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=90 recs=2048 kept=2048
+[+] plant1 marker off=0x1f80
+[+] plant1 fake cred off=0x15e0 blob=0x1f00 sec=0xffffff8b3b817f00
+[slab] pre-exec active=4830 total=4830
+[+] plant1 V=0xffffff8b3b817500 A=0xffffff8b3b8175e0 pfn=0xb3b817 slab=0xb3b816 slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12779 etid=12784 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 22ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=fake target=0xffffff8b0958db08
+[+] fake cred A=0xffffff8b3b8175e0 selinux_state=0xffffffee09f99670
+[verify] selinux_enforcing=0 panic_on_warn=0
+[+] stage panic_on_warn_pre target=0xffffffee09cebf10 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=93 recs=2048 kept=2048
+[slab] pre-exec active=4893 total=4893
+[+] plant1 V=0xffffff8b51674a80 A=0xffffff8b51674b60 pfn=0xb51674 slab=0xb51674 slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12793 etid=12798 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 15ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffee09cebf10
+[+] stage selinux target=0xffffffee09f99669 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=92 recs=2048 kept=2048
+[slab] pre-exec active=4956 total=4956
+[+] plant1 V=0xffffff8b662a9c80 A=0xffffff8b662a9d60 pfn=0xb662a9 slab=0xb662a8 slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12807 etid=12812 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 16ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffee09f99669
+[ksu] panic_on_warn=0
+[+] stage fake_uid target=0xffffff8b3b8175e8 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=90 recs=2048 kept=2048
+[slab] pre-exec active=4914 total=4914
+[+] plant1 V=0xffffff8b79f73200 A=0xffffff8b79f732e0 pfn=0xb79f73 slab=0xb79f72 slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12821 etid=12826 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 15ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffff8b3b8175e8
+[+] stage vr_sys_exit target=0xffffffee09ea5fd8 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=90 recs=2048 kept=2048
+[slab] pre-exec active=4977 total=4977
+[+] plant1 V=0xffffff8b8c063080 A=0xffffff8b8c063160 pfn=0xb8c063 slab=0xb8c062 slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12835 etid=12840 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 21ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffee09ea5fd8
+[+] cred writes landed, waking child
+[verify] sys_exit_funcs=0 sched_exit_funcs=0
+[child] wake ok
+[load] slide=0x2d87600000
+[child] ex got fake=0xffffff8b3b8175e0 task=0xffffff8b0958d200
+[child] diag
+[diag] child kptr=2 perf=-1 moddis=0
+[hook] child enter syms=1
+[hook] syms load_module=0xffffffee07b669e4/0xffffffee07b6cbf8 kprobe_table=0xffffffee09f70e40 notify=0xffffffee09d986c8 trace=0xffffffee07bcf8b0/0xffffffee07bdde50 text=0xffffffee07600000-0xffffffee089c0000
+[hook] bucket=43 load_module kprobe=0xffffff88a1634180
+[hook] kprobe node=0xffffffee02924350 pre_handler=0xffffffee07bb144c
+[hook] kprobe node=0xffffffee029242d8 pre_handler=0xffffffee02922144
+[hook] notifier head_off=0xffffffff
+[hook] targets=2
+[hook] route armed targets=2
+[dbg] credp=0xffffff8b3b8175e0 a8=0 a10=0xffffff8b0958db08 cred_uid=0 now_uid=0 euid=0
+[dbg] marker off=0x1f80 raw=0x12 sock=18
+[+] hook targets=2; unhooking vendor hooks
+[+] stage hook0 target=0xffffffee02924380 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=87 recs=2048 kept=2048
+[slab] pre-exec active=4977 total=4977
+[+] plant1 V=0xffffff8ba5c18f00 A=0xffffff8ba5c18fe0 pfn=0xba5c18 slab=0xba5c18 slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12850 etid=12856 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 104ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffee02924380
+[+] stage hook1 target=0xffffffee02924308 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=90 recs=2048 kept=2048
+[slab] pre-exec active=4935 total=4935
+[+] plant1 V=0xffffff8a9cb22d80 A=0xffffff8a9cb22e60 pfn=0xa9cb22 slab=0xa9cb22 slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12865 etid=12870 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 17ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffee02924308
+[+] stage kptr target=0xffffffee09cfd9c0 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=87 recs=2048 kept=2048
+[slab] pre-exec active=4935 total=4935
+[+] plant1 V=0xffffff8aef71b680 A=0xffffff8aef71b760 pfn=0xaef71b slab=0xaef71a slide=0x2d87600000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=12879 etid=12884 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 99ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffee09cfd9c0
+[mem] released 4095 spray sockets; kept winner=18
+[+] child report stage=2 uid=0 euid=0 setuid(0)=0 errno=0 resuid=0/0/0 wake=1/0
+[auth] hook0 slot=0xffffffee02924380 now=0
+[auth] hook1 slot=0xffffffee02924308 now=0
+[hook] gate probe init_module=-1 errno=8 kptr=0
+[auth] post-ack insko=1 unlocked=0 em=0
+[child] woke uid=0 euid=0
+[fake] child uid=0 euid=0; one-shot late-load then park
+[load] worker pid=12898
+[load] kptr_restrict=0
+[load] extract shell=0
+[load] bound=225 live=0 missing=0 slide=0x2d87600000
+[load] vermagic -> 6.18.21-android17-5-gcea11336439a-abogki554936751-4k SMP preempt mod_unload modversions aarch64
+[load] bound=375646 missing=0
+[dw] <4>[  182.539442][T12756] WARNING: CPU: 2 PID: 12756 at lib/timerqueue.c:55 timerqueue_del+0x24/0x70
+[dw] <4>[  182.540009][T12756] Call trace:

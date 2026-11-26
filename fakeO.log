@@ -1,0 +1,197 @@
+PROBE_KERNEL=6.18.21-android17-5-gcea11336439a-abogki554936751-4k
+PROFILE_61821 site=0xffffffc0803dd118 low21=0x1dd118 task_low21=0x12f18 gate=1 vr=1
+PROBE_TRACE=yes
+PROBE_OK
+[+] pid=14331 cpu=2
+[ids] page_alloc=320 page_free=318 pairs=1029 votes=1023
+[calib] timers=512
+[base] made=512 timers=512 pages=23 best=0xffffff8000000000 count=364
+[cred] attempt=0 child=14333 R=0xffffff8a3c6a3840 site_low=0x13a654 recs=1 task=0xffffff8ab0763d80 task_recs=1
+[+] child=14333 cred=0xffffff8a3c6a3840 target=0xffffff8a3c6a3848
+[+] stage real_cred target=0xffffff8ab0764680 mode=fake attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=98 recs=2048 kept=2048
+[+] plant1 marker off=0x1f80
+[+] plant1 fake cred off=0x1a60 blob=0x1f00 sec=0xffffff8882c6df00
+[slab] pre-exec active=7791 total=7791
+[+] plant1 V=0xffffff8882c6d980 A=0xffffff8882c6da60 pfn=0x882c6d slab=0x882c6c slide=0x13bf800000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=14334 etid=14339 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 29ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=fake target=0xffffff8ab0764680
+[+] stage fake_cred target=0xffffff8ab0764688 mode=fake attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=93 recs=2048 kept=2048
+[+] plant1 marker off=0x1f80
+[+] plant1 fake cred off=0x1460 blob=0x1f00 sec=0xffffff80c6babf00
+[slab] pre-exec active=7854 total=7854
+[+] plant1 V=0xffffff80c6bab380 A=0xffffff80c6bab460 pfn=0xc6bab slab=0xc6baa slide=0x13bf800000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=14348 etid=14353 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 29ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=fake target=0xffffff8ab0764688
+[+] fake cred A=0xffffff80c6bab460 selinux_state=0xffffffd442199670
+[verify] selinux_enforcing=0 panic_on_warn=0
+[+] stage panic_on_warn_pre target=0xffffffd441eebf10 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=92 recs=2048 kept=2048
+[slab] pre-exec active=7812 total=7812
+[+] plant1 V=0xffffff88a6901e00 A=0xffffff88a6901ee0 pfn=0x8a6901 slab=0x8a6900 slide=0x13bf800000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=14362 etid=14367 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 358ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffd441eebf10
+[+] stage selinux target=0xffffffd442199669 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=92 recs=2048 kept=2048
+[slab] pre-exec active=7875 total=7875
+[+] plant1 V=0xffffff8902c09200 A=0xffffff8902c092e0 pfn=0x902c09 slab=0x902c08 slide=0x13bf800000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=14376 etid=14381 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 159ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffd442199669
+[ksu] panic_on_warn=0
+[+] stage fake_uid target=0xffffff80c6bab468 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=90 recs=2048 kept=2048
+[slab] pre-exec active=7875 total=7875
+[+] plant1 V=0xffffff88b6817500 A=0xffffff88b68175e0 pfn=0x8b6817 slab=0x8b6816 slide=0x13bf800000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=14390 etid=14395 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 183ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffff80c6bab468
+[+] stage vr_sys_exit target=0xffffffd4420a5fd8 mode=zero attempt=1
+[+] plant1 base=0xffffff8000000000 slabs=99 pfns=93 recs=2048 kept=2048
+[slab] pre-exec active=7833 total=7833
+[+] plant1 V=0xffffff88c2e79380 A=0xffffff88c2e79460 pfn=0x8c2e79 slab=0x8c2e78 slide=0x13bf800000 recs=2048 slab_own=21/32 base=0xffffff8000000000
+[dbg] plant1 pfn filter unavailable
+[+] plant1 target=14404 etid=14409 zombie code=2 status=9
+[dbg] plant1 spray round=1 at free (no churn)
+[+] plant1 free_seen=1 burst hit=1 after 176ms
+[+] plant1 reaped status=0x9
+[+] plant1 write mode=zero target=0xffffffd4420a5fd8
+[+] cred writes landed, waking child
+[verify] sys_exit_funcs=0 sched_exit_funcs=0
+[child] wake ok
+[load] slide=0x13bf800000
+[child] ex got fake=0xffffff80c6bab460 task=0xffffff8ab0763d80
+[child] diag
+[diag] child kptr=2 perf=-1 moddis=0
+[hook] child enter syms=1
+[hook] syms load_module=0xffffffd43fd669ec/0xffffffd4402bd190 kprobe_table=0xffffffd442170e40 notify=0xffffffd441f986c8 trace=0xffffffd43fdcf8b0/0xffffffd43fddde50 text=0xffffffd43f800000-0xffffffd440bc0000
+[hookdbg] n=0xffffffd4439f8f50 a=0xffffffd43f8ed5d0 pre=0xffffffd443a08f44 q0=0 q1=0xffffffd442170e40
+[hookdbg] n=0xffffffd4439f9090 a=0xffffffd4405be9b8 pre=0xffffffd443a0b4f4 q0=0 q1=0xffffffd442170e48
+[hookdbg] n=0xffffff8ab01bfc18 a=0xffffffd43f9147a8 pre=0xffffff8ba79b27a0 q0=0 q1=0
+[hookdbg] n=0xffffffd4439f91d0 a=0xffffffd440553278 pre=0xffffffd443a07a01 q0=0xffffffd43f159080 q1=0xffffffd442170e68
+[hookdbg] n=0xffffffd43f159080 a=0xffffffd43fc29ec0 pre=0xffffffd43f15c6ec q0=0 q1=0xffffffd4439f91d0
+[hookdbg] n=0xffffffd4439f8a50 a=0xffffffd44056ccac pre=0xffffffd443a0cfd0 q0=0 q1=0xffffffd442170e70
+[hookdbg] n=0xffffffd43f1eb190 a=0xffffffd44008b4d0 pre=0xffffffd43f1ee194 q0=0 q1=0xffffffd442170e88
+[hookdbg] n=0xffffffd4439f9590 a=0xffffffd44053f400 pre=0xffffffd443a08f5a q0=0 q1=0xffffffd442170e90
+[hookdbg] n=0xffffffd4439f9a90 a=0xffffffd44057534c pre=0xffffffd443a09e4a q0=0xffffffd442b2e3f0 q1=0xffffffd442170e98
+[hookdbg] n=0xffffffd442b2e3f0 a=0xffffffd43f9c7038 pre=0xffffffd442b38a0e q0=0xffffffd442b2e1b8 q1=0xffffffd4439f9a90
+[hookdbg] n=0xffffffd442b2e1b8 a=0xffffffd43f9f87bc pre=0xffffffd442b37fb7 q0=0 q1=0xffffffd442b2e3f0
+[hookdbg] n=0xffffffd442b2e118 a=0xffffffd43fadca90 pre=0xffffffd442b380de q0=0 q1=0xffffffd442170ea0
+[hookdbg] n=0xffffffd4439f9b30 a=0xffffffd440573b34 pre=0xffffffd443a07de8 q0=0xffffffd43f31f560 q1=0xffffffd442170ea8
+[hookdbg] n=0xffffffd43f31f560 a=0xffffffd43fd6cbf8 pre=0 q0=0 q1=0xffffffd4439f9b30
+[hookdbg] n=0xffffffd442b2de50 a=0xffffffd43f869590 pre=0xffffffd442b38501 q0=0 q1=0xffffffd442170eb0
+[hookdbg] n=0xffffffd442b2e468 a=0xffffffd43f9c7ff8 pre=0xffffffd442b3853d q0=0 q1=0xffffffd442170ec0
+[hookdbg] n=0xffffffd442b2e378 a=0xffffffd43f92e510 pre=0xffffffd442b38af8 q0=0 q1=0xffffffd442170ed0
+[hookdbg] n=0xffffffd43f1eb280 a=0xffffffd4400d6fdc pre=0xffffffd43f1ee0eb q0=0 q1=0xffffffd442170ed8
+[hookdbg] n=0xffffffd43f1eb208 a=0xffffffd43faee810 pre=0xffffffd43f1ee11c q0=0 q1=0xffffffd442170ee8
+[hookdbg] n=0xffffffd4439f8690 a=0xffffffd440576510 pre=0xffffffd443a08b5a q0=0 q1=0xffffffd442170ef8
+[hookdbg] n=0xffffffd4439f94f0 a=0xffffffd4405c25a4 pre=0xffffffd443a0e059 q0=0xffffffd4439f8af0 q1=0xffffffd442170f00
+[hookdbg] n=0xffffffd4439f8af0 a=0xffffffd44057512c pre=0xffffffd443a0a7a7 q0=0xffffffd442b2dfd8 q1=0xffffffd4439f94f0
+[hookdbg] n=0xffffffd442b2dfd8 a=0xffffffd43f9b6404 pre=0xffffffd442b37c15 q0=0 q1=0xffffffd4439f8af0
+[hookdbg] n=0xffffffd4427ce428 a=0xffffffd43f8c61b4 pre=0xffffffd442831a02 q0=0 q1=0xffffffd442170f08
+[hookdbg] n=0xffffffd4439f8550 a=0xffffffd440572888 pre=0xffffffd443a0a78d q0=0 q1=0xffffffd442170f10
+[hookdbg] n=0xffffffd4439f9270 a=0xffffffd4405532f4 pre=0xffffffd443a0d78b q0=0xffffffd4439f8870 q1=0xffffffd442170f20
+[hookdbg] n=0xffffffd4439f8870 a=0xffffffd4405751c4 pre=0xffffffd443a0f84f q0=0xffffffd442b2e078 q1=0xffffffd4439f9270
+[hookdbg] n=0xffffffd442b2e078 a=0xffffffd43f997724 pre=0xffffffd442b380ca q0=0 q1=0xffffffd4439f8870
+[hookdbg] n=0xffffffd4439f9630 a=0xffffffd44055034c pre=0xffffffd443a0b0d2 q0=0xffffffd4439f87d0 q1=0xffffffd442170f28
+[hookdbg] n=0xffffffd4439f87d0 a=0xffffffd440571220 pre=0xffffffd443a0cb05 q0=0xffffffd43f220808 q1=0xffffffd4439f9630
+[hookdbg] n=0xffffffd43f220808 a=0xffffffd43fdd843c pre=0xffffffd43f224526 q0=0 q1=0xffffffd4439f87d0
+[hookdbg] n=0xffffffd43f31f3f8 a=0xffffffd43fdb2c3c pre=0 q0=0xffffffd43f1eb2f8 q1=0xffffffd442170f30
+[hookdbg] n=0xffffffd43f1eb2f8 a=0xffffffd43fa072dc pre=0xffffffd43f1ee261 q0=0 q1=0xffffffd43f31f3f8
+[hookdbg] n=0xffffffd4439f8910 a=0xffffffd4405c0c30 pre=0xffffffd443a08b76 q0=0 q1=0xffffffd442170f38
+[hookdbg] n=0xffffffd4439f89b0 a=0xffffffd4405c106c pre=0xffffffd443a0e03e q0=0xffffffd4439f84b0 q1=0xffffffd442170f50
+[hookdbg] n=0xffffffd4439f84b0 a=0xffffffd440577b08 pre=0xffffffd443a0b9df q0=0xffffffd43f1eb118 q1=0xffffffd4439f89b0
+[hookdbg] n=0xffffffd43f1eb118 a=0xffffffd44008aaf0 pre=0xffffffd43f1ee293 q0=0 q1=0xffffffd4439f84b0
+[hookdbg] n=0xffffffd4439f96d0 a=0xffffffd440541db8 pre=0xffffffd443a0c65e q0=0xffffffd43f31f5d8 q1=0xffffffd442170f58
+[hookdbg] n=0xffffffd43f31f5d8 a=0xffffffd43fd6bd4c pre=0 q0=0 q1=0xffffffd4439f96d0
+[hookdbg] n=0xffffffd4439f8cd0 a=0xffffffd44056fb7c pre=0xffffffd443a0ee59 q0=0xffffffd43f31f650 q1=0xffffffd442170f68
+[hookdbg] n=0xffffffd43f31f650 a=0xffffffd43fd8cb08 pre=0 q0=0 q1=0xffffffd4439f8cd0
+[hookdbg] n=0xffffffd4439f98b0 a=0xffffffd4405f8bc8 pre=0xffffffd443a08f6f q0=0 q1=0xffffffd442170f70
+[hookdbg] n=0xffffffd4429860a8 a=0xffffffd43fae1f78 pre=0xffffffd4429895c2 q0=0 q1=0xffffffd442170f78
+[hookdbg] n=0xffffffd43f1eb060 a=0xffffffd440089cb4 pre=0xffffffd43f1ee07a q0=0 q1=0xffffffd442170f88
+[hookdbg] n=0xffffffd4439f8d70 a=0xffffffd44056f098 pre=0xffffffd443a098f6 q0=0xffffffd442b2e2f8 q1=0xffffffd442170f90
+[hookdbg] n=0xffffffd442b2e2f8 a=0xffffffd43fadabb4 pre=0xffffffd442b385e5 q0=0 q1=0xffffffd4439f8d70
+[hookdbg] n=0xffffffd4439f99f0 a=0xffffffd44054d95c pre=0xffffffd443a0bd94 q0=0xffffffd4439f8c30 q1=0xffffffd442170f98
+[hookdbg] n=0xffffffd4439f8c30 a=0xffffffd44056f8bc pre=0xffffffd443a0bd67 q0=0 q1=0xffffffd4439f99f0
+[hookdbg] nb@0x18 node=0xffffffd441f986e0 call=0xffffffd441f986e0
+[hookdbg] nb@0x18 node=0xffffffd441f986e0 call=0xffffffd441f986e0
+[hookdbg] nb@0x18 node=0xffffffd441f986e0 call=0xffffffd441f986e0
+[hookdbg] nb@0x18 node=0xffffffd441f986e0 call=0xffffffd441f986e0
+[hookdbg] nb@0x20 node=0xffffffd441f986e0 call=0xffffffd441f986e0
+[hookdbg] nb@0x20 node=0xffffffd441f986e0 call=0xffffffd441f986e0
+[hookdbg] nb@0x20 node=0xffffffd441f986e0 call=0xffffffd441f986e0
+[hookdbg] nb@0x20 node=0xffffffd441f986e0 call=0xffffffd441f986e0
+[hookdbg] b=0 node=0xffffffd4439f8f50 a=0xffffffd43f8ed5d0 pre=0xffffffd443a08f44
+[hookdbg] b=1 node=0xffffffd4439f9090 a=0xffffffd4405be9b8 pre=0xffffffd443a0b4f4
+[hookdbg] b=4 node=0xffffff8aea8cf418 a=0xffffffd43f9147a8 pre=0
+[hookdbg] b=5 node=0xffffffd4439f91d0 a=0xffffffd440553278 pre=0xffffffd443a07a01
+[hookdbg] b=6 node=0xffffffd4439f8a50 a=0xffffffd44056ccac pre=0xffffffd443a0cfd0
+[hookdbg] b=9 node=0xffffffd43f1eb190 a=0xffffffd44008b4d0 pre=0xffffffd43f1ee194
+[hookdbg] b=10 node=0xffffffd4439f9590 a=0xffffffd44053f400 pre=0xffffffd443a08f5a
+[hookdbg] b=11 node=0xffffffd4439f9a90 a=0xffffffd44057534c pre=0xffffffd443a09e4a
+[hookdbg] b=12 node=0xffffffd442b2e118 a=0xffffffd43fadca90 pre=0xffffffd442b380de
+[hookdbg] b=13 node=0xffffffd4439f9b30 a=0xffffffd440573b34 pre=0xffffffd443a07de8
+[hookdbg] b=14 node=0xffffffd442b2de50 a=0xffffffd43f869590 pre=0xffffffd442b38501
+[hookdbg] b=16 node=0xffffffd442b2e468 a=0xffffffd43f9c7ff8 pre=0xffffffd442b3853d
+[hookdbg] b=18 node=0xffffffd442b2e378 a=0xffffffd43f92e510 pre=0xffffffd442b38af8
+[hookdbg] b=19 node=0xffffffd43f1eb280 a=0xffffffd4400d6fdc pre=0xffffffd43f1ee0eb
+[hookdbg] b=21 node=0xffffffd43f1eb208 a=0xffffffd43faee810 pre=0xffffffd43f1ee11c
+[hookdbg] b=23 node=0xffffffd4439f8690 a=0xffffffd440576510 pre=0xffffffd443a08b5a
+[hookdbg] b=24 node=0xffffffd4439f94f0 a=0xffffffd4405c25a4 pre=0xffffffd443a0e059
+[hookdbg] b=25 node=0xffffffd4427ce428 a=0xffffffd43f8c61b4 pre=0xffffffd442831a02
+[hookdbg] b=26 node=0xffffffd4439f8550 a=0xffffffd440572888 pre=0xffffffd443a0a78d
+[hookdbg] b=28 node=0xffffffd4439f9270 a=0xffffffd4405532f4 pre=0xffffffd443a0d78b
+[hookdbg] b=29 node=0xffffffd4439f9630 a=0xffffffd44055034c pre=0xffffffd443a0b0d2
+[hookdbg] b=30 node=0xffffffd43f31f3f8 a=0xffffffd43fdb2c3c pre=0
+[hookdbg] b=31 node=0xffffffd4439f8910 a=0xffffffd4405c0c30 pre=0xffffffd443a08b76
+[hookdbg] b=34 node=0xffffffd4439f89b0 a=0xffffffd4405c106c pre=0xffffffd443a0e03e
+[hookdbg] b=35 node=0xffffffd4439f96d0 a=0xffffffd440541db8 pre=0xffffffd443a0c65e
+[hookdbg] b=37 node=0xffffffd4439f8cd0 a=0xffffffd44056fb7c pre=0xffffffd443a0ee59
+[hookdbg] b=38 node=0xffffffd4439f98b0 a=0xffffffd4405f8bc8 pre=0xffffffd443a08f6f
+[hookdbg] b=39 node=0xffffffd4429860a8 a=0xffffffd43fae1f78 pre=0xffffffd4429895c2
+[hookdbg] b=41 node=0xffffffd43f1eb060 a=0xffffffd440089cb4 pre=0xffffffd43f1ee07a
+[hookdbg] b=42 node=0xffffffd4439f8d70 a=0xffffffd44056f098 pre=0xffffffd443a098f6
+[hookdbg] b=43 node=0xffffffd4439f99f0 a=0xffffffd44054d95c pre=0xffffffd443a0bd94
+[hookdbg] b=47 node=0xffffffd4439f9770 a=0xffffffd44053debc pre=0xffffffd443a07a15
+[hookdbg] b=48 node=0xffffffd442986030 a=0xffffffd43fbbf594 pre=0
+[hookdbg] b=49 node=0xffffffd4439f8e10 a=0xffffffd44056fe64 pre=0xffffffd443a0cb14
+[hookdbg] b=50 node=0xffffffd4439f8ff0 a=0xffffffd4405761f0 pre=0xffffffd443a0d76a
+[hookdbg] b=51 node=0xffffff889c4d6e80 a=0xffffffd43fd669e4 pre=0
+[hookdbg] b=52 node=0xffffffd4439f9810 a=0xffffffd440561cb8 pre=0xffffffd443a0cfe4
+[hookdbg] b=53 node=0xffffffd43f3ab2c8 a=0xffffffd4401d41f4 pre=0xffffffd43f3ae12f
+[hookdbg] b=54 node=0xffffffd4439f9950 a=0xffffffd4405f85c0 pre=0xffffffd443a09e32
+[hookdbg] b=55 node=0xffffffd4439f9130 a=0xffffffd4405e1094 pre=0xffffffd443a079f7
+[hookdbg] b=57 node=0xffffffd43f7890e8 a=0xffffffd440477548 pre=0xffffffd43f343dd5
+[hookdbg] b=60 node=0xffffffd4439f8730 a=0xffffffd440576a70 pre=0xffffffd443a0ac25
+[hookdbg] b=61 node=0xffffffd4439f9bd0 a=0xffffffd4405526a0 pre=0xffffffd443a08b83
+[hookdbg] b=62 node=0xffffffd4439f9310 a=0xffffffd44053f66c pre=0xffffffd443a09352
+[hookdbg] kt=0xffffffd442170e40 mnl=0xffffffd441f986c8 q=0xffffffd4439f8f50,0xffffffd4439f9090,0,0
+[hookdbg] q0 a=0xffffffd43f8ed5d0 pre=0xffffffd443a08f44 n=0,0xffffffd442170e40
+[hook] bucket=49 load_module kprobe=0
+[hook] notifier head_off=0xffffffff
+[hook] targets=0
+[hook] no targets; probe=-1 errno=1 already_unhooked=0
+[dbg] credp=0xffffff80c6bab460 a8=0 a10=0xffffff8ab0764688 cred_uid=0 now_uid=0 euid=0
+[dbg] marker off=0x1f80 raw=0x22d sock=557
+[!] hook route failed (report=1 targets=0 probe=0)
+FAIL=hook REASON=hook T=23889ms
+FAIL_EXIT=hook holder=t61269-hold

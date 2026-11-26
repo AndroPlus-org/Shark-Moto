@@ -300,6 +300,12 @@ def main():
             else:
                 print('  %-24s MISSING' % s)
 
+    print('\nCVE-2026-98260 fix check:')
+    if im.addr('posixtimer_exec'):
+        print('  posixtimer_exec          PRESENT (fix backported; patched)')
+    else:
+        print('  posixtimer_exec          ABSENT (pre-fix; vulnerable)')
+
 
 if __name__ == '__main__':
     main()

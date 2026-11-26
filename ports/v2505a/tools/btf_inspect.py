@@ -52,7 +52,7 @@ class Btf:
             offset += 12
             members = []
 
-            if kind in (4, 5):
+            if kind in (4, 5, 15):
                 for _ in range(vlen):
                     member_name_off, member_type, member_offset = struct.unpack_from(
                         "<III", data, offset
@@ -82,8 +82,6 @@ class Btf:
                 offset += vlen * 8
             elif kind == 14:
                 offset += 4
-            elif kind == 15:
-                offset += vlen * 12
             elif kind == 17:
                 offset += 4
             elif kind == 19:

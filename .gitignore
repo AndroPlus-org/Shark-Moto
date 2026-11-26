@@ -38,3 +38,16 @@ ports/v2505a/**/*.py[cod]
 ports/v2505a/tools/vendor/
 
 exploit/target/
+
+/boot_a.img
+/iqoo_*
+/ksu.apk
+/vup*.apk
+/vup*.idsig
+/ui*.xml
+/u*.xml
+
+/payload.bin
+/ota_out/
+/ota_boot/
+/2026*.zip

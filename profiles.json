@@ -46,6 +46,21 @@
       "init_ucounts": "0xffffffc0826a3d20",
       "init_groups": "0xffffffc0826a3850",
       "site_mask": "0x1fffff"
+    },
+    {
+      "release": "6.18.21-android17-5-gcea11336439a-abogki554936751-4k",
+      "model": "iQOO Pad Ultra (DPD2605)",
+      "engine": "CVE61821",
+      "timer_site": "0xffffffc0803dd118",
+      "timer_low21": "0x1dd118",
+      "copy_low21": "0x12f18",
+      "selinux_state": "0xffffffc082999670",
+      "panic_on_warn": "0xffffffc0826ebf10",
+      "root_user": "0xffffffc0827113f0",
+      "init_user_ns": "0xffffffc082711140",
+      "init_ucounts": "0xffffffc082712f88",
+      "init_groups": "0xffffffc082712ac8",
+      "site_mask": "0x1fffff"
     }
   ]
 }
