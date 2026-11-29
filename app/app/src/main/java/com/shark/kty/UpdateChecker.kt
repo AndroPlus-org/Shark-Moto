@@ -34,9 +34,9 @@ sealed interface UpdateCheckResult {
 
 object UpdateChecker {
     private const val GITHUB_STABLE_API =
-        "https://api.github.com/repos/CYB3R0ID694/Shark-Moto/releases/latest"
+        "https://api.github.com/repos/AndroPlus-org/Shark-Moto/releases/latest"
     private const val GITHUB_BETA_API =
-        "https://api.github.com/repos/CYB3R0ID694/Shark-Moto/releases"
+        "https://api.github.com/repos/AndroPlus-org/Shark-Moto/releases"
     private const val USER_AGENT = "Shark-Updater"
 
     fun isBetaChannel(context: Context): Boolean {
