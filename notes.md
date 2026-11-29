@@ -3938,3 +3938,186 @@ echo 'id' | adb shell '<ksud path> debug su'
 - zygote 再起動は実質「アプリ全再起動」。Shark アプリ自身も再起動される
 - KSU のモジュールマウントがカーネル側で global namespace に効いていない実装なら
   zygote 再起動でも反映されない可能性 → その場合は永続化（boot パッチ）が必要
+
+## 2026-11-29 pd2454-kernelsu-runner の参照評価（モジュール問題に対して）
+
+### pd2454 runner の正体（確認済み・ソース読解）
+- Vivo X200 Ultra (PD2454, 6.6.127 android15) 用の temporary-root bootstrap
+- **ストック manager の KO ではなく、専用ビルドの KernelSU** を使う:
+  `CONFIG_KSU_SELF_RESOLVED_DATA=y CONFIG_KSU_NO_TEXT_POKE=y`（self-data / no-text-poke branch）
+  → KO が自前で private data と credentials を解決。**manager userspace の
+    install / post-fs-data / feature set が一切不要**（README 明記: "No Manager library
+    replacement, UID socket bridge, data facts file, generic module fallback or
+    SELinux-hide feature"）
+- su は insmod 時のモジュールパラメータ **`allow_shell=1`** で有効化
+  （`insmodf kernelsu-p.ko 0 allow_shell=1`）。我々の ksud feature set 後処理が不要
+- `ksrename.h` で module image を別名化（kernelsu→vfcs_sec, ksu_→vvs_, ksud→kdmd）= 隠蔽
+- hooks_defend 無力化は我々と**完全一致**（8個の pre_handler ゼロ化、flag語ゼロ化、
+  notifier の **unlink**、heap kprobe sweep）。notifier は nulling でなく unlink（null は panic）
+  も一致。→ 我々のアプローチの正しさを裏付け
+
+### モジュール（installable module system）への参考度
+- **直接は参考にならない**: この runner は KSU の**モジュールシステムを扱っていない**。
+  "no generic module fallback" と明記。扱う .ko は KSU root KO 本体のみ、reboot まで pin
+- つまり「KSU モジュールが効かない」問題そのものの解決例ではない
+
+### 最大の示唆（アーキテクチャ転換）
+現状の「ストック manager 埋め込み KO + userspace bring-up」ではなく、
+**専用ビルドの self-data KSU KO + allow_shell** に切り替えると:
+- manager 不要 → **manager の重さ問題が消える**（根本回避）
+- su がモジュールパラメータでクリーン（feature set 不要）
+- ただし KSU モジュールの mount namespace 問題（既存アプリ反映）は依然残り、
+  zygote 再起動 or 永続化（boot パッチ）が別途必要
+
+### dpd2605 へ適用する場合の作業
+- self-data/no-text-poke ブランチの KernelSU を dpd2605 の KMI（android17-6.18）向けに
+  ビルドし、unbound kernelsu.ko を得る（ストック manager の KO は使わない）
+- 我々の K61821X ローダはそのまま流用可（guard 無力化は一致）。allow_shell パラメータ対応と
+  self-data を前提に bring-up を簡素化（install/feature set を削除）
+- モジュール反映は現状の ctl.restart zygote か永続化で対応
+
+### 結論
+- su / ロード / guard 無力化の参考としては**非常に有用**（かつ我々の実装を裏付け）
+- installable module を効かせる直接解はこの runner には無い。モジュールは
+  mount namespace の制約が本質で、runtime 注入では zygote 再起動か永続化が必要
+
+## 2026-11-29 self-data / allow_shell 切り替えの検討（lkm 基盤あり）
+
+### 重要発見
+- **`allow_shell=1` はストック KO でも使える**: lkm/README.md:81「官方/Next/BakaSU 全てが
+  このパラメータを定義」。= 今載せている official KSU KO に finit の params で `allow_shell=1`
+  を渡せば、ksud feature set の後処理なしで shell su が有効になる見込み
+- **lkm/ に 6.18.21 向けビルド基盤が既存**（プリビルド .ko は無し、DDK docker でビルド）:
+  - build-kernelsu.sh（官方 382KB）/ build-next.sh / build-bakasu.sh / build-sukisu.sh /
+    build-finasu.sh
+  - **build-hybridmount.sh = Hybrid Mount VFS provider**（モジュールマウントの provider。
+    「モジュールが効かない」問題の本命の鍵）
+  - build-susfs.sh = SUSFS guard（隠蔽）
+  - ビルド要件: Docker + DDK image(ghcr.io/ylarod/ddk-min:android17-6.18) + GKI 6.18.21 源 + KDIR
+  - 注意: KDIR を明示（-e KDIR=/work/kdir/android17-6.18）しないと vermagic が 6.18.32 になる。
+    vermagic だけ変えて別 minor の官方 ko 流用は ABI/CFI 不一致でクラッシュ
+- 我々のデバイスは `gcea11336439a`、lkm README は `gf957accaf563`。同 6.18.21 だが別ビルド。
+  我々のローダは vermagic/modversions を patch するので load 自体は可能な見込み（要検証）
+
+### 切り替え計画（段階）
+**Step 0（即・低コスト）**: finit params を "" → "allow_shell=1" に変更（ストック KO のまま）。
+  - [plant_core.inc] の finit_module 呼び出し4箇所の params を allow_shell=1 に
+  - 効けば ksud feature set / install bring-up を削除でき、su が manager 非依存に
+    → manager の重さは su に無関係になる
+  - 効果検証: One-Click Root 後に素の adb shell から su 相当が通るか
+
+**Step 1（中）**: lkm/build-kernelsu.sh（or next）で 6.18.21 KO をビルド、ストック manager 抽出をやめる
+  - Docker/DDK 環境が要る（Windows なら Docker Desktop + GKI 源 + KDIR マウント）
+  - K61821X ローダはそのまま流用（guard 無力化は pd2454 と一致で実証済み）
+
+**Step 2（モジュール本命）**: build-hybridmount.sh で Hybrid Mount provider をビルドしてロード
+  - これが KSU モジュールの mount を担う。runtime 注入でのモジュール反映の正攻法
+  - 併せて susfs guard で隠蔽
+
+### 推奨
+- まず Step 0（allow_shell=1）を試すのが最小コストで方向性を検証できる
+- モジュールを本当に効かせるのは Step 2（Hybrid Mount）が本線。ただし Docker ビルド環境が前提
+
+## 2026-11-29 Step0 実装: finit params に allow_shell=1
+
+### 変更（exploit/src/plant_core.inc）
+- finit_module の params を "" → "allow_shell=1" に（DIRECT/fork/フォールバック 4箇所）
+- init_module フォールバックの params も "allow_shell=1" に
+- 公式 KSU がこのパラメータを定義（lkm/README.md:81）。shell(uid 2000) に自動で root 付与される想定
+  → 成功すれば ksud の install/feature set bring-up 無しで su が通り、su が manager 非依存になる
+- APK SHA-256: `1A61284ECA1F5E3ABCB8D2B2C3713BBB7DD49FBEFE2058DCE31B1C30518F9483`
+
+### 検証（One-Click Root 後）
+1. `grep -a kernelsu /proc/modules` が Live（allow_shell param で finit が失敗しないこと）
+   - もし ENOENT/EINVAL なら、このストック KO が allow_shell を未定義 → 別 KO が要る
+2. KSUD bring-up を介さずに shell から root が取れるか:
+   - `ksud debug su` が Operation not permitted を返さず root shell になるか
+   - できれば bring-up の feature set が未完の run でも su が通れば allow_shell 独立を確認
+
+## 2026-11-29 Step0 検証: allow_shell=1 成功 / 黒画面=manager フリーズ
+
+### 結果（実機確認）
+- **allow_shell=1 で su 成立**: `echo id | ksud debug su` → `uid=0(root) context=u:r:ksu:s0`
+  - bring-up の feature set に依存せず、カーネルレベルで shell(uid2000) に root 付与
+  - = su が **manager 非依存**になった（Step0 の狙い達成）
+- kernelsu Live（allow_shell param で finit は失敗しない＝公式 KO が対応）
+- **黒画面の正体 = KernelSU manager アプリの前景フリーズ**（210% CPU, UI スタール）。
+  `am force-stop me.weishu.kernelsu` で**即ホーム復帰**。システム/カーネル障害ではない
+  - boot_completed=1、surfaceflinger/zygote/system_server/systemui すべて稼働
+  - 我々の ctl.restart zygote は**未発火**（NO_MODULES。モジュール無し）→ 黒画面は我々起因でない
+- /dev/suu は今回欠落（KSUD_SUU rc=0 は出ていた）。孫の mount ns かリブートで消えた可能性だが、
+  `ksud debug su` 直接で root が取れるので実害なし
+
+### 示唆（次の簡素化）
+allow_shell で su が通るので、ksu_bringup の **install / feature set は不要**にできる。
+これらが manager を起動/同期させてフリーズ（黒画面）を誘発している疑いが強い。
+→ bring-up を「post-fs-data（モジュール用）+ suu + (モジュール時)zygote」だけに削り、
+  install/feature set を外せば manager を触らずに済み、黒画面回避 + 高速化が見込める。
+  su は allow_shell が担う。manager は libksud.so/KO 供給のため「インストール済み」であればよく、
+  起動・同期は不要。
+
+## 2026-11-29 ksu_bringup 軽量化（install/feature set 削除）
+
+### 変更（exploit/src/plant_core.inc）
+- allow_shell=1 で su が通るので、ksu_bringup から **install / feature set を削除**
+  - 既定は: モジュール有効時のみ post-fs-data（KSUD_PFD ログ）→ suu 作成 →
+    モジュール時 zygote 再起動。install/feature set なし = manager を一切起動しない
+    → 黒画面（manager フリーズ）回避 + 高速化
+  - PYB110_KSU_FULL で従来の install + boot-completed + feature set を復活可
+- su は finit の allow_shell=1 が担当（kernel-level 付与）、`ksud debug su` / /dev/suu で取得
+- APK SHA-256: `E10C7345591014C211302A11C31AD00A99CB3903D6C0EB46FA0112C0F240C359`
+  （ビルド成功確認、KSUD_PFD/allow_shell 文字列あり）
+
+### 状況
+- dpd2605（403G9M037U692Y0）が adb から切断。別端末 CPH2765(OnePlus) が接続中。
+  インストール未完了 → dpd2605 再接続後に `adb -s 403G9M037U692Y0 install -r` が必要
+- 追記: dpd2605 再接続後に軽量版 APK (E10C7345) を install 成功。
+
+## 2026-11-29 bind リトライ改修（missing=225 の非決定性対策）
+
+### 原因整理（確認済み）
+- missing=225 は hooks_defend が /proc/kallsyms をゼロで返すため bind_symbols が
+  225 シンボル全部未解決 → カーネルの simplify_symbols が ENOENT。KO ロード失敗
+- kallsyms が読める条件: kallsyms_open kprobe が disarm 済み **かつ** kptr_restrict=0。
+  さらに hooks_defend は /proc/kallsyms を open する度に kptr_restrict を re-pin する
+  （FINDINGS: modules_open/kallsyms_open の pre_handler が毎 open で saved>kptr なら戻す）
+- 親の disarm 書き込みが遅れて landing する/ re-pin が競合する run で初回読みが全ゼロ → missing=225
+
+### 変更（exploit/src/plant_core.inc、DIRECT と HOOKS_GATE 両方の bind ブロック）
+- bind_symbols を**最大6回リトライ**（missing=0 になるまで）
+  - bind_symbols は SHN_UNDEF のみ触るので再実行は累積的（解決済みは SHN_ABS でスキップ）
+  - 各リトライ前に **kptr_restrict=0 を再書き込み**（re-pin 対策）＋ 250ms 待機（disarm 定着待ち）
+- **missing>0 のまま終わったら finit をスキップ**（壊れた KO を ENOENT で載せない）
+  → その run は失敗扱いになり、再タップでフレッシュな plant/disarm を引ける
+  - 従来は missing=225 でも okb=1 → finit → ENOEXEC/ENOENT と無駄な load を試みていた
+- ログ: `[load] bind retry N: missing=M` / `bind unresolved missing=M; skip finit`
+- APK SHA-256: `5AF4188ED5D1CA94B0446864C78525B06C6CECD22FD440C07471150763704EDC`
+
+### 期待
+- disarm が遅延 landing/transient なだけの run はリトライで missing=0 に回復 → ロード成功率↑
+- disarm が完全に landing しない run は skip finit で早期に失敗 → 再タップで次の plant
+
+## 2026-11-29 bind リトライ検証 + zygote 再起動が自動リブートを誘発 → 既定オフ
+
+### bind リトライ
+- この run は bind 初回成功（missing=0）で retry 未発火。KO は Live になった（slide 0x131cc）
+  → リトライ自体の効果検証は次回 missing>0 を引いた時だが、少なくとも回帰なし
+
+### 重大: ctl.restart zygote が system_server を壊し自動リブート（確認済み）
+- ロード後に `system_server DOWN` / `package` サービス消失 / `/sdcard` FUSE
+  "Transport endpoint is not connected" → 数分で端末が**自動リブート**（watchdog）
+- soft-reboot と同じく、**この実行時 LKM では userspace 再起動（zygote も）が復帰しない**
+- → **runtime LKM 注入ではモジュールの既存アプリ反映は本質的に不可能**。
+  userspace 再起動が必須だがそれが必ず壊れる。モジュールは永続化（boot パッチ）でしか効かない
+
+### 変更（exploit/src/plant_core.inc）
+- ctl.restart zygote を**既定で実行しない**（`PYB110_KSU_RESTART` で明示的 opt-in の時のみ）
+  - 既定: `KSUD_ZYGOTE skipped (unsafe on runtime LKM...)` とログのみ
+- APK SHA-256: `7D61A418F42E96EF2DB36D8A514AF2EF6C297BD88AC9242F96AC6C09610ED7D3`
+
+### 現状の確定結論
+- **su/root**: allow_shell=1 で `ksud debug su` / /dev/suu から取得可能（manager 非依存）
+- **ロード信頼性**: bind リトライ + missing>0 で finit skip により改善方向。非決定性は残る
+- **モジュール**: runtime LKM では反映不可（userspace 再起動が壊れる）。
+  効かせるには lkm/ の永続化系（Hybrid Mount + boot パッチ/永続 KSU）が必要
+- **manager**: アプリ側が重い。su は manager 不要なので触らない運用
