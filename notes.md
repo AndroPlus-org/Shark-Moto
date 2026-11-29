@@ -3844,3 +3844,97 @@ echo 'id' | adb shell '<ksud path> debug su'
 
 ### 最終 APK
 `216CB153BDF0FC58E1ADA2510D427FC85722C606F6676542A768C77C819E19FE`
+
+## 2026-11-29 トラブルシュート: 黒画面 / manager 遅い・Superuser 出ない
+
+### 黒画面（ソフトリブート後）
+- 原因確定: `ksud soft-reboot` が surfaceflinger/zygote/system_server を stop したが、
+  実行時注入 LKM には init 連携が無く、userspace を復帰させる post-fs-data→boot→services の
+  再実行経路が存在しない。`sys.boot_completed=0`、各 init.svc=stopped のまま固着
+- 対処: 実機リブート（LKM は非永続なのでクリーン起動）。**soft-reboot は使用禁止**
+
+### manager 遅い / Superuser 画面出ない（再起動+Shark 再実行後も）
+- システムは健全（確認済み）: ランチャーは滑らか、MemAvailable 11GB、
+  /proc/pressure cpu/io ≈0、holder（libk61821x.so t61269-hold, pid）は
+  rt_sigsuspend で S(sleeping) = 正常 park
+- 重いのは **me.weishu.kernelsu アプリ単体**（前景時 290-344% CPU）:
+  - logcat: `Choreographer: Skipped 456 frames`, `Davey! duration=2786ms`,
+    `dequeueBuffer 2.78s`, `ITransactionComposerListener took 2777ms`
+    = メインスレッドが Superuser アプリ一覧の構築で詰まり描画が数秒/frame
+  - vivo の vart ART hardening が全操作にオーバーヘッド → 多数アプリのリスト構築が激重
+  - 背景に回すと CPU 消滅（プロセス終了）= 前景 UI バウンド、システム全体の問題ではない
+- インストール済み KSU manager は me.weishu.kernelsu の1つのみ（ksud debug package も一致）
+- この run は su bring-up が未完（ksuctl Operation not permitted / /dev/suu なし）=
+  KO ロード同様の非決定性。manager↔kernel が degraded だと manager が retry して悪化し得る
+
+### 結論と推奨
+- 黒画面は soft-reboot 起因。実機リブートで回復。soft-reboot 禁止
+- manager の重さは主に KernelSU manager アプリ側（vivo vart + 多数アプリの Superuser 一覧）。
+  root 自体は manager UI 無しで `ksud debug su` / `/dev/suu` で取れる
+- bring-up が完走した run（= su が通る run）では manager も「動作中」表示で操作できていた。
+  未完の run では degraded。One-Click Root は su が通るまで数回要する（非決定性）
+- 改善余地: bring-up を軽く（boot-completed / su_compat を外し、adb route / ksud debug su のみ）
+  して manager への負荷/干渉を減らす案。要検証
+
+## 2026-11-29 bring-up 軽量化 + モジュール動作の整理
+
+### 変更（exploit/src/plant_core.inc ksu_bringup）
+- デフォルトで `boot-completed` を**実行しない**（post-fs-data のみ）
+  - 理由: boot-completed は manager の full module + app-profile 再スキャンを発火させ、
+    vivo vart + 多数アプリで me.weishu.kernelsu が ~300% CPU・Superuser 使用不可になる
+  - `PYB110_KSU_FULL` 環境変数をセットした時だけ boot-completed も実行（従来挙動）
+- post-fs-data は残す（KSU のモジュールマウントに必要）
+- feature set / suu はそのまま
+- APK SHA-256: `6B3DC520508916E7BF8660AE490281E0EDB012FD23CE15D888A51E20641FF402`
+
+### モジュール動作とソフトリブートの関係（整理・一部推測）
+- KSU モジュールは post-fs-data でマウントされる（これは bring-up で実行済み）
+- **ただし実行時注入 LKM の制約**: post-fs-data を boot 後に走らせても、
+  マウントは「それ以降に起動するプロセス」にしか効かない。既に動いているアプリは
+  別の mount namespace を持つため反映されない
+  - → モジュールを既存アプリに効かせるには userspace（zygote/アプリ）の再起動が要る
+  - KSU の soft-reboot はそれ（userspace 再起動）を狙うが、本構成では init 連携が無く
+    surfaceflinger/zygote が復帰せず黒画面になる
+- 「ソフトリブートできないとモジュールが動かない」= 半分正しい:
+  - モジュール自体のマウントは post-fs-data で可能
+  - 既存アプリに反映させる再起動の手段が無い（soft-reboot が壊れる）のが問題
+- 対策候補（未実装・次段）:
+  1. 安全な userspace 再起動を bring-up に追加: `setprop ctl.restart zygote`
+     （surfaceflinger は止めず zygote だけ再起動 → アプリが再起動してマウントを継承）。
+     KSU のモジュールマウントがカーネル側で global namespace に効いていれば反映されるはず
+  2. 永続化（boot/init_boot パッチ）に移行 → runtime 注入の制約自体を回避（別アプローチ）
+
+### 次回検証
+1. One-Click Root（軽量版）→ su 通るか + manager が軽くなったか
+2. `grep KSUD_STAGE /sdcard/shark-late-load.log` に post-fs-data のみ（boot-completed 無し）
+3. manager の Superuser が開けるか（CPU が張り付かないか）
+
+## 2026-11-29 軽量化は無効 → manager の重さはアプリ側確定 / zygote 再起動でモジュール反映
+
+### 軽量化の結果
+- boot-completed を外しても manager は軽くならなかった（ユーザー報告）
+- → manager の重さは **KernelSU manager アプリ自体**（vivo vart + Superuser 一覧構築）で、
+  exploit 側からは解消不可。root は manager UI 無しで ksud debug su / /dev/suu から取る運用
+
+### 変更（exploit/src/plant_core.inc ksu_bringup 末尾）
+- モジュールが有効な場合のみ `setprop ctl.restart zygote` を実行（KSUD_ZYGOTE ログ）
+  - 判定: `/data/adb/modules/*/` に module.prop があり disable/remove が無いものが1つでもあれば en=1
+  - ctl.restart zygote = init の正規 userspace 再起動（surfaceflinger は止めない）
+    → zygote→system_server→全アプリが再起動し、post-fs-data のモジュールマウントを継承
+  - ksud soft-reboot と違い init 連携済みの経路なので黒画面にならない
+  - bring-up の最後に実行（この孫=zygote 子孫は巻き込まれて死ぬが問題なし。
+    holder は init の子なので生存し timer node を保持＝リブート不変条件は維持）
+  - モジュール無しなら NO_MODULES でスキップ（全アプリkill を避ける）
+- APK SHA-256: `ACCF9369AEF31F292350F0F027E751BB56A8BF54E39A626E191361A3DB03D114`
+
+### 検証手順
+1. KernelSU manager でモジュールを1つインストール（まだ反映されない状態）
+2. One-Click Root 実行 → post-fs-data がマウント → モジュール有りなので zygote 再起動
+3. 全アプリ再起動後、モジュールが効いているか確認
+4. `grep KSUD_ZYGOTE /sdcard/shark-late-load.log` で RESTARTED / NO_MODULES を確認
+5. 黒画面にならず通常起動に戻ること（surfaceflinger 維持）
+
+### 注意
+- zygote 再起動は実質「アプリ全再起動」。Shark アプリ自身も再起動される
+- KSU のモジュールマウントがカーネル側で global namespace に効いていない実装なら
+  zygote 再起動でも反映されない可能性 → その場合は永続化（boot パッチ）が必要
