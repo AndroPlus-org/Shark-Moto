@@ -4121,3 +4121,290 @@ allow_shell で su が通るので、ksu_bringup の **install / feature set は
 - **モジュール**: runtime LKM では反映不可（userspace 再起動が壊れる）。
   効かせるには lkm/ の永続化系（Hybrid Mount + boot パッチ/永続 KSU）が必要
 - **manager**: アプリ側が重い。su は manager 不要なので触らない運用
+
+## 2026-11-29 モジュール反映の回避策: Hybrid Mount（VFS 再配置）で可能
+
+### Hybrid Mount の仕組み（lkm/hybridmount 読解）
+- NoMount 由来の **VFS パス再配置カーネルサブシステム**。mount namespace ベースではない
+- 実ディレクトリの inode の **lookup/iterate 操作をフック**して、仮想ファイル/ディレクトリを注入
+  （HM_FLAG_VIRTUAL_DIR / WHITEOUT / OPAQUE）
+- inode レベルのフックなので **全プロセスにグローバルに効く**（mount namespace 非依存）
+  → **既に動いているアプリにも userspace 再起動なしで反映される**
+  = zygote 再起動 / soft-reboot の破壊問題を回避できる本命
+- UID フィルタ（uid add/del）+ ルール（rule add/del）。CLI は `hybrid-mount vfs ...`
+- 変更は非永続（per-boot）。runtime LKM 注入と相性が良い
+
+### 回答: root / lkm ビルドで回避できるか → YES（Hybrid Mount 経由）
+- **root 単体**: nsenter で特定アプリの namespace に個別 mount は可能だが、
+  全既存アプリへのグローバル反映は userspace 再起動なしでは不可（限定的）
+- **lkm ビルド（Hybrid Mount）**: VFS inode フックでグローバル反映 → **userspace 再起動不要**。
+  これがモジュール反映の正攻法。必要作業:
+  1. `lkm/build-hybridmount.sh` を Docker/DDK で 6.18.21 向けにビルド → hybridmount.ko
+  2. K61821X ローダで KSU KO と一緒に 2本目の LKM として load（guard 無力化は流用）
+  3. allow_shell で得た root から `hybrid-mount vfs rule/uid add` でモジュール内容を注入
+     （/data/adb/modules の system/ → rule にマッピングする統合が別途必要）
+- 併せて SUSFS guard で隠蔽、`/sys/module/hybridmount` で provider 確認（vfs-doctor）
+
+### 位置づけ
+- su/root: 完了（allow_shell）
+- モジュール反映: runtime LKM の素の mount では不可 → **Hybrid Mount で回避可能**（要ビルド）
+- 永続化（boot パッチ）に行かなくても、Hybrid Mount を runtime で load すれば
+  モジュールを効かせられる見込み
+
+## 2026-11-29 Hybrid Mount ビルド: 環境調査
+
+### 現状（確認済み）
+- Windows: Docker なし / WSL2 Ubuntu あり（停止中）
+- WSL Ubuntu: docker なし / DDK image なし / GKI源・KDIR なし / clang なし / 既ビルド .ko なし
+- lkm/hybridmount: プリビルド .ko なし（ソースのみ）
+- build-hybridmount.sh は `make -C $KDIR M=$HM ... modules`（DDK コンテナ内、KDIR マウント前提）
+
+### ビルドに必要なもの
+1. Linux + Docker（WSL に導入 or 別ホスト）
+2. DDK image `ghcr.io/ylarod/ddk-min:android17-6.18-20260828`（~GB pull）
+3. GKI 6.18.21 源（android17-6.18-2026-06_r9）+ KDIR（gki_defconfig + modules_prepare +
+   security/selinux/built-in.a）。※DDK 内蔵 KDIR は 6.18.32 なので要 6.18.21 override
+4. `bash lkm/build-hybridmount.sh` → hybridmount-6.18.21.ko
+
+### 判断待ち
+- WSL に一式セットアップ（Docker 導入 + image pull + GKI 源取得 + KDIR 準備）するか、
+  ユーザーの別ビルドホストを使うか
+
+## 2026-11-29 Hybrid Mount ビルド環境: Docker 疎通 → DDK pull 中
+
+### 進捗
+- Docker Desktop の WSL 統合を有効化（GUI トグル）→ WSL Ubuntu で `docker` 動作確認
+  （/usr/bin/docker, Server Version 29.9.3）
+  - 注: settings-store.json の直接編集は版依存で失敗。GUI の Resources→WSL Integration が確実
+  - WSL の binfmt WSLInterop は無効だったが、Docker Desktop 統合は socket 注入なので無関係
+- repo は WSL から /mnt/c/Users/hosig/Documents/git/Shark-Moto で参照可
+- **DDK image `ghcr.io/ylarod/ddk-min:android17-6.18-20260828` を pull 中**（background task brvhzyqeb）
+
+### pull 完了後の手順
+1. まず DDK 内蔵 KDIR（6.18.32）でビルド試行（軽い案）:
+   ```
+   REPO=/mnt/c/Users/hosig/Documents/git/Shark-Moto
+   docker run --rm \
+     -v $REPO/lkm/hybridmount:/work/hybridmount \
+     -v $REPO/lkm/build-hybridmount.sh:/work/build-hybridmount.sh:ro \
+     -v $REPO/lkm/out:/out \
+     -e KDIR=/opt/ddk/kdir/android17-6.18 \
+     ghcr.io/ylarod/ddk-min:android17-6.18-20260828 \
+     bash /work/build-hybridmount.sh
+   ```
+   → out/hybridmount-6.18.21.ko（実際は 6.18.32 vermagic。ローダで patch 前提）
+2. K61821X ローダに2本目 LKM ロード経路を追加（KSU KO と同じ bind/guard-disarm/finit）、
+   allow_shell root から `hybrid-mount vfs rule/uid add` でモジュール注入
+3. ABI/CFI 不一致で load/動作に問題が出たら、GKI 6.18.21 源を取得して KDIR を modules_prepare
+   （厳密案）に切替
+
+### 注意
+- 6.18.32 KDIR 産物は vermagic/ABI が device(6.18.21,gcea11336439a)と差がある。
+  ローダの modversions patch で load までは通る見込みだが、VFS フックは kernel 構造体
+  オフセット依存なので ABI 差が致命的になり得る → その場合は厳密案が必須
+
+## 2026-11-29 ★Hybrid Mount KO ビルド成功★（DDK 内蔵 6.18.32 KDIR）
+
+### 成果
+- `lkm/out/hybridmount-builtin-6.18.32.ko`（400,864 B）
+- DDK 正規 clang: r584948c clang 22.0.1、BTF 付き、正常ビルド（CC→MODPOST→LD→BTF）
+- vermagic: `6.18.32-4k-g47cc22554442-dirty SMP preempt mod_unload modversions aarch64`
+  - device は 6.18.21。GKI KMI は android17-6.18 内で ABI 安定の想定 → 構造体互換の見込み
+  - ロードは K61821X ローダの replace_vermagic + fix_modversions patch 前提（ストック KSU と同手口）
+
+### Docker 環境メモ（再現用）
+- Docker Desktop WSL 統合を有効化（GUI トグル）
+- `~/.docker/config.json` の `credsStore: "desktop.exe"` を削除（WSL interop 無効で
+  docker-credential-desktop.exe が exec できず pull/run 失敗していた）
+- DDK image 12.8GB。ビルドは `lkm/wsl-build-hm.sh`（/tmp/hm にコピーして make modules）
+
+### 次の大仕事: K61821X ローダに2本目 LKM ロードを統合
+1. hybridmount.ko を device に stage（adb push or app 同梱）
+2. KSU ロード成功後の孫コンテキスト（guards disarm 済み・同 boot）で、
+   同じ bind_symbols/strip/replace_vermagic/fix_modversions/finit を hybridmount.ko にも適用
+   - hooks_defend の notifier/kprobe は同 boot 中 disarm 継続中なので2本目も通るはず
+   - hybridmount は allowlist 非対象だが notifier unlink 済みなら NOTIFY_BAD は発火しない
+3. load 後 `/sys/module/hybridmount` 確認、allow_shell root から `hybrid-mount vfs doctor`
+4. モジュール（/data/adb/modules/*/system）→ `hybrid-mount vfs rule add` のマッピング
+
+### リスク
+- 6.18.32 産物が 6.18.21 で VFS フック時にクラッシュしたら厳密案（GKI 6.18.21 源で再ビルド）
+
+## 2026-11-29 段階1: hybridmount 最小 load テスト経路を実装（検証待ち）
+
+### 変更（exploit/src/plant_core.inc）
+- `load_extra_ko(path, slide)` 新設: `/data/local/tmp/hybridmount.ko` があれば
+  KSU KO と同じ patch 列（bind_symbols[リトライ付] → fix_adrp_range → strip_cb_alternatives →
+  null_elf_sections → replace_vermagic → strip_module_sig → fix_modversions → write → finit）
+  を適用。params は ""（hybridmount は KSU ではない）
+  - 結果を file_log `[hm] finit=.. errno=.. mod=..` と stdout `HM_FINIT=..` に出力
+  - `/sys/module/hybridmount` の有無で load 確認
+- 呼び出し: 生存する孫（cred==real_cred）で KSU finit 成功後、ksu_bringup の直前
+  - 同 boot 中 guards（notifier unlink / load_module kprobe）disarm 継続 → 2本目も通る想定
+- ファイル非存在なら skip（opt-in）
+
+### ビルド
+- APK SHA-256: `DBB35B6D1F267CA16067B790B5EC6C76CBFD7B8A93B12BC5C54A4B4348B11B33`
+- hybridmount KO: `lkm/out/hybridmount-builtin-6.18.32.ko`（device の /data/local/tmp/hybridmount.ko へ push 予定）
+
+### 検証手順（端末再接続後）
+1. `adb install -r` + `adb push hybridmount-builtin-6.18.32.ko /data/local/tmp/hybridmount.ko`
+2. One-Click Root（KSU Live になる run を引く）
+3. `/sdcard/shark-late-load.log` の `[hm] finit=.. errno=.. mod=..` を確認
+   - finit=0 mod=1 → 6.18.32 KO が 6.18.21 で load 成功＝ABI 互換 → 次へ（rule マッピング）
+   - finit=-1 errno=8(ENOEXEC)/22 → modversions/ABI 不一致 → 厳密案（GKI 6.18.21 源で再ビルド）
+   - リブート/クラッシュ → VFS フックの構造体 ABI 不一致 → 厳密案
+
+## 2026-11-29 ★段階1 成功★ hybridmount(6.18.32) が 6.18.21 で load
+
+### 実機結果（確認済み）
+```
+[hm] load /data/local/tmp/hybridmount.ko
+[hm] bound len=445760 missing=0
+[hm] finit=0 errno=0 mod=1
+hybridmount 53248 0 - Live 0xffffffdf5d4b2000 (O)
+kernelsu  184320 1 - Live 0xffffffdf5d3eb000 (O)
+/sys/module/hybridmount 存在
+```
+- system health: boot_completed=1 / system_server UP / pm OK / リブート無し
+- → **DDK 内蔵 6.18.32 KDIR 産物が 6.18.21(gcea11336439a) で load・init 成功**。
+  GKI KMI 安定でロード互換が成立。ローダの bind/vermagic/modversions patch で 2本目 LKM も通った
+- 同 boot 中に guards(notifier/kprobe) disarm 継続 → 2本目の finit も NOTIFY_BAD で弾かれず通過
+
+### 未検証（次段で確認）
+- VFS フック（inode lookup/iterate）はルール未設定で未発火 → 構造体オフセット ABI の最深検証は残る
+  （load+init 成功は強い互換証拠だが、フック動作で確定する）
+
+### 段階2（モジュール反映）に必要なもの
+- **hybrid-mount CLI**（Hybrid-Mount/meta-hybrid_mount の userspace ツール）が必要。
+  lkm/hybridmount はカーネルモジュール源のみで CLI は未取得。keyring 経由で rule/uid を登録する
+  - `hybrid-mount vfs doctor` で provider 応答確認、`rule add`/`uid add` で注入
+- モジュール（/data/adb/modules/*/system の上書き）→ rule へのマッピング実装
+- CLI は allow_shell root から実行
+
+### 変更（コミット対象）
+- exploit/src/plant_core.inc: load_extra_ko 追加 + 孫から呼び出し
+- APK: `DBB35B6D1F267CA16067B790B5EC6C76CBFD7B8A93B12BC5C54A4B4348B11B33`
+- lkm/out/hybridmount-builtin-6.18.32.ko、lkm/wsl-build-hm.sh、lkm/wsl-fix-docker-creds.sh
+
+## 2026-11-29 VFS Support を正規統合（hybridmount を libhybridmount.so として）
+
+### 判明: 「VFS Support」は hybridmount の統合ポイント（ただし exploit 側が未実装だった）
+- アプリ: `vfsSupport` チェック → `PYB110_VFS=1` / `PYB110_VFS_KO=$nativeDir/libhybridmount.so`
+  （JailbreakCore.kt:248,275,282 / MainActivity / AutoJailbreakService / AppStrings "VFS Support"）
+- exploit: `PYB110_VFS` は**どこでも getenv されていなかった**（UI/env 配線のみのスタブ）
+  - 参考: SUSFS も DIRECT 経路では add_kh_entry の hash whitelist のみ（HOOKS_GATE 用）で finit なし
+
+### 変更
+- exploit/src/plant_core.inc: load_extra_ko の呼び出しを env 駆動に
+  - `PYB110_VFS=1` かつ `PYB110_VFS_KO` があればそのパスを load、無ければ
+    /data/local/tmp/hybridmount.ko（手動テスト）にフォールバック
+- app/app/src/main/jniLibs/arm64-v8a/**libhybridmount.so** = hybridmount-builtin-6.18.32.ko をコピー
+  - install 後 nativeDir/lib/arm64/libhybridmount.so に展開されることを確認（400,864 B）
+- APK SHA-256: `90804FC87795CF1200E8FA44C904732608531BA5B266E989DBFCA2E4C6AD5C7B`
+
+### 使い方（ユーザー操作）
+1. Shark アプリで **「VFS Support」をオン**
+2. One-Click Root（KSU Live になる run を引く）
+3. `/sdcard/shark-late-load.log` の `[hm] finit=0 errno=0 mod=1` と `/sys/module/hybridmount`
+   → VFS Support 経由で hybridmount がロードされる
+
+### 残: 段階2（モジュール反映）
+- hybrid-mount CLI（meta-hybrid_mount の userspace）で `vfs rule/uid add` を叩く統合がまだ。
+  それまでは hybridmount は load されるだけで rule 未設定（VFS フックは発火しない）
+
+## 2026-11-29 ★VFS Support 統合 動作確認★（env 経由でロード）
+- 再起動 + 「VFS Support」オン + One-Click Root の結果（実機）:
+  ```
+  kernelsu    184320 1 - Live 0xffffffe4b7b8c000
+  hybridmount  53248 0 - Live 0xffffffe4b7c53000
+  [hm] load /data/app/~~.../com.shark.kty-.../lib/arm64/libhybridmount.so   ← env 経由
+  [hm] finit=0 errno=0 mod=1
+  ```
+- = PYB110_VFS=1 → PYB110_VFS_KO(nativeDir/libhybridmount.so) → load_extra_ko が env パスをロード
+  → 「VFS Support」チェックが exploit まで通貫。手動 /data/local/tmp ではなく app 同梱 KO を使用
+- device 健全、両モジュール Live、リブートはテスト用の手動のみ
+- 「hybridmount: inaccessible」はコマンドのクォート誤りで device 無関係
+
+### ここまでの到達点
+- KSU LKM ロード（PoC）: 完了
+- su/root（allow_shell, ksud debug su, /dev/suu）: 完了
+- hybridmount(VFS provider) ロード: 完了（6.18.32 ビルドが 6.18.21 で動作、VFS Support 統合済み）
+- 残: 段階2 = hybrid-mount CLI で rule/uid を登録してモジュール内容を実際に注入
+
+## 2026-11-30 段階2: hybridmount 制御プロトコル解析 + hmctl ドライバ作成
+
+### プロトコル（hybridmount.c/.h 読解で確定）
+- 制御は keyring key-type "hybridmount" 経由。`add_key("hybridmount", desc, &payload_addr, 8, keyring)`
+  - preparse が datalen==8/4 を user addr として読み、`hm_process_payload(addr)` を呼ぶ → 常に -ECANCELED
+    を返す（鍵は作らない＝制御チャネル）。実結果は payload->status
+- `struct hm_payload{ u64 magic; u32 cmd; u32 target_uid; i32 status; u32 arg1; u32 data_size;
+  char buffer[4068]; }` packed = 4096B（**ページ整列必須**。pg_off+sizeof>PAGE_SIZE で -EFAULT）
+- magic=0x4859425249444D4F ("HYBRIDMO" BE)。CAP_SYS_ADMIN 必須
+- cmd: 1=GET_VERSION,2=ADD_RULE,3=DEL_RULE,4=ADD_UID,5=DEL_UID,6=CLEAR_ALL,7/8=CLEAR_*,9/10=GET_*
+- ADD_RULE: buffer = レコード列。各 `hm_rule_hdr{u32 flags;u32 uid;u16 v_len;u16 r_len}`(12B)
+  + v_path(v_len) + r_path(r_len)。data_size=総バイト、arg1=開始カーソル(0)
+  - v_path=見える仮想パス, r_path=実体(モジュール内ファイル)。flags: IS_DIR=1,VIRTUAL_DIR=2,WHITEOUT=4,OPAQUE=8
+- DEL_RULE: `hm_del_hdr{u32 uid;u16 v_len}` + v_path
+- ADD_UID: target_uid（そのuidにルール適用）
+
+### 作成: lkm/hmctl.c（CLI 代替の最小ドライバ）
+- `hmctl version` (GET_VERSION=doctor), `uid <u>`, `add <v> <r> [dir]`, `del <v>`,
+  `module <moddir> <uid>`（moddir/system を再帰 walk して /system/.. に rule 一括登録）
+- mmap で 4096B ページ整列 payload、add_key 呼び出し、status 表示
+- NDK clang でビルド済み: `lkm/hmctl`（10,968 B、aarch64）
+
+### 検証（端末再接続後、hybridmount Live の状態で）
+1. push `/data/local/tmp/hmctl`、chmod 755
+2. root（/dev/suu）で `hmctl version` → "hm1" status=0 なら provider 応答（doctor OK）
+3. `hmctl add /system/xxx /data/local/tmp/yyy` + 対象 uid → 仮想ファイルが見えるか
+   → VFS フックの実動作（構造体 ABI の最深検証）を確定
+4. OK なら `hmctl module /data/adb/modules/<id> <uid>` で実モジュール反映
+
+### 状況
+- dpd2605 が adb 切断中。再接続 + VFS Support オンで One-Click Root（hybridmount Live）後にテスト
+
+## 2026-11-30 21:50 段階2 検証: hmctl で VFS 注入 実機成功（hybridmount Live）
+
+### 結果（確認済み・実機 dpd2605）
+- root 取得: この boot では `/dev/suu` が shell から Permission denied（不可視）。
+  `<kernelsu manager>/lib/arm64/libksud.so debug su` 直接で uid=0 ksu:s0 を取得して実施
+- `hmctl version` → `version: hm1 status=0`（provider 応答 = doctor OK）
+- `hmctl add /system/hmtest.txt /data/local/tmp/yyy`（uid=0）→ status=0
+  - root / shell(2000) 双方で ls -l・cat（中身一致）・readdir（`ls /system` に出現）すべて OK
+  - dmesg: `Superblock successfully hijacked for dev: 0xfe0000c` / `Successfully added injection rule`
+  - `hmctl del` → status=0、即座に No such file（削除も動作）
+  - Oops/WARNING なし、kernelsu・hybridmount とも Live のまま
+  → **VFS フック（lookup/getattr/read/iterate）の実動作 = 構造体 ABI の最深検証 OK**
+- `hmctl module /data/adb/modules/vivo-global-ify 0` → 5 ルール全て status=0
+  - 上書き: /system/etc/nr_product_country.xml、/product/etc/sysconfig/cn_feature.xml
+    → md5 がモジュール版に一致（root/shell とも）
+  - 新規: /product/overlay/{GmsConfigOverlayGeotz,GmsConfigOverlayGSA,treble-overlay-volte-framework}.apk
+    → `/system/product/overlay` と `/product/overlay` の両方に出現、apk md5 一致（全読み出し OK）
+  - rule は親ディレクトリの実 inode（symlink 解決後）に付く: /system/product/... で登録 → /product/... でも見える
+  - 2 つ目の superblock(0xfe0000e = product) も hijack された
+
+### 判明（確認済み・hybridmount.c 読解）
+- **ADD_UID は除外リスト**（`hybridmount_is_uid_blocked`）。旧 hmctl `module` は対象 uid を
+  ADD_UID してしまい、そのuidからモジュールが見えなくなるバグだった
+- rule の target_uid=0 = 全 uid に適用、非0 = その uid のみ
+
+### 変更: lkm/hmctl.c（再ビルド済み 11,744 B）
+- `module`: cmd_uid 呼び出しを削除（上記バグ）。uid 引数は rule の target_uid（0=全員）
+- `map_dir`: 実 FS に既存のディレクトリ（/system/product symlink 等）には dir rule を張らず再帰のみ
+  （全 uid で実ディレクトリを仮想ディレクトリで覆い隠す事故を防止）。中身のない新規ディレクトリ・
+  `.placeholder`/`.replace` はスキップ
+- `module <moddir> <uid> dry` で適用せず一覧表示
+- usage: `uid` = block uid と明記
+
+### 未確認・推測
+- 推測: overlay apk / sysconfig xml は system_server の起動時スキャンで読まれるため、boot 後に
+  ロードされる hybridmount では「見える」だけで framework への反映は次の起動まで起きない
+  （zygote/system_server 再起動は危険なので今回は実施せず）
+- ルールはカーネル内のみ。再起動で消える（永続化なし）
+- 一般アプリ uid（10xxx）からの見え方は未確認（uid=0 rule なので見える想定）
+
+### 次にやること
+- exploit 側: hybridmount ロード直後（post-fs-data 相当、zygote 前）に hmctl module を全有効モジュールへ
+  自動適用する統合（APK に hmctl 同梱 → load_extra_ko 後に実行）。そうすれば framework 反映も起きる
+- /dev/suu が shell から見えない件（mount ns か SELinux ラベル）の確認
