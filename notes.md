@@ -2559,7 +2559,7 @@ APK SHA-256: BD10BCD207DD259D57CD1F26D9B6915BDAC055524AC2777285BCA2E8552BF7E6
 - 確認済み: 変更はビルド成功・正しい位置に配置。exploit実行で挙動は従来通り（finit=-1 errno=1）、壊していない
 - 確認済み（重要）: 実行ランで `[kp] load_module=0 kprobe_table=0` → dkt_find_kprobe が line2238 の kallsyms ガードで早期 return。DISARM ループも新規 [verify] も未実行。[verify] 出力は観測できず
 - 原因（推測）: dkt_ksym は /proc/kallsyms を読むが、fake-cred child では kptr_restrict によりアドレスが全ゼロ表示 → kprobe_table 解決=0。module-stage disarm 経路自体が到達不安定（前セッションで DISARM×3 が出たのは kallsyms が読めたラン）
-- One-Click Root 再試行で端末がリブート（復帰済み）。繰り返し実行でカーネル状態破損
+- ボタン実行 再試行で端末がリブート（復帰済み）。繰り返し実行でカーネル状態破損
 - 次にやること: dkt_ksym を /proc/kallsyms 依存ではなく boot.img 静的 VA + KASLR slide で kprobe_table を解決するよう変更し、disarm 経路を安定化する。そうすれば [verify] も毎回観測できる
 
 ## 2026-11-29 16:20 kprobe_table/load_module を静的VA+slide解決に変更
@@ -2571,7 +2571,7 @@ APK SHA-256: BD10BCD207DD259D57CD1F26D9B6915BDAC055524AC2777285BCA2E8552BF7E6
 - 次: 端末で実行し [kp] src=static / [kp2] DISARM×3 src=static / [verify] mstage now=0 を確認
 
 ### 検証(16:21) 状況: デバイス連続リブートでログ捕捉不可
-- 新ビルドでは One-Click Root 実行後に端末が早期リブート(up 0-1min を複数回観測)。旧ビルド(16:03)は完走していた
+- 新ビルドでは ボタン実行 実行後に端末が早期リブート(up 0-1min を複数回観測)。旧ビルド(16:03)は完走していた
 - /sdcard/shark-kp.log(logf常時書込)が生成されず = logf のファイル書込が kplant の早期コンテキストで失敗、またはリブートが logf 到達前に発生
 - shark-late-load.log も 16:03 のまま更新なし = 新ランは late-load 未到達でリブート
 - 示唆(推測): 静的VA解決+module-stage disarm 書込が実際に発火し、ARMED kprobe の pre/post_handler ゼロ化がカーネルを不安定化→リブート の可能性。ただしログ未捕捉のため未確定
@@ -2591,7 +2591,7 @@ APK SHA-256: BD10BCD207DD259D57CD1F26D9B6915BDAC055524AC2777285BCA2E8552BF7E6
   リブートせず。ただし本セッションは cred プラントが6回連続 PLANT_FAIL(デバイス負荷5-8で
   タイミング依存のUAFが成立せず)で、cred-SUCCESS 回の [kp] src=static / diag buckets を捕捉できず
 - 耐リブートログ(/data/local/tmp・/sdcard)は plant プロセスの制限 namespace で書込不可=不採用
-- 現状インストール: walk-disabled 診断ビルド(リブート安全)。手動で One-Click Root を cred 成功まで
+- 現状インストール: walk-disabled 診断ビルド(リブート安全)。手動で ボタン実行 を cred 成功まで
   繰り返せば [kp] load_module=.. kprobe_table=.. src=static slide=.. / [kp] diag buckets nz=.. kernel_ptr=.. が
   アプリ内Logs→Probe に出る。kernel_ptr 件数が妥当(74前後の kprobe 由来)なら static kt は正しく、
   リブート原因はチェーン走査のポインタ検証不足と確定 → walk にポインタ健全性チェックを追加して再有効化
@@ -2609,7 +2609,7 @@ APK SHA-256: BD10BCD207DD259D57CD1F26D9B6915BDAC055524AC2777285BCA2E8552BF7E6
   cred-SUCCESS 回が取れず、堅牢化walkのリブート有無・[kp2] total kprobes(≈74期待)を確認できず
 - 現状インストール: 堅牢化walk版(g_kp_walk=1, g_mstage_disarm=0)
 - 次(デバイス休止後・手動推奨):
-  1. One-Click Root を cred 成功まで実行し Logs→Probe で [kp] src=static slide=.. と [kp2] total kprobes=.. を確認
+  1. ボタン実行 を cred 成功まで実行し Logs→Probe で [kp] src=static slide=.. と [kp2] total kprobes=.. を確認
   2. total≈74 かつリブート無しなら static kt 正常＆堅牢化walk OK → g_mstage_disarm=1 に戻して disarm 本番検証
   3. もしリブートするなら、rd_u64 をバッチ化(rd_batch は最大32アドレス/回)して finit_module 呼出を削減
 
@@ -3538,7 +3538,7 @@ kernelsu 184320 1 - Live 0xffffffd98b17a000 (O)
 
 ## 2026-11-29 報告パイプ修正の検証 → 成功。ただし bind_symbols の非決定性で今回は KO 未ロード
 
-### 確認済み（実機、One-Click Root 実行）
+### 確認済み（実機、ボタン実行 実行）
 
 **報告パイプ修正（残課題1）は成功 — これが今回の目的で、達成**
 ```
@@ -3628,7 +3628,7 @@ load_module disarm と同じタイミングなので、bind より前に確実�
 
 ## 2026-11-29 【マイルストーン達成】kallsyms_open disarm で KO が決定的に Live
 
-### 確認済み（実機・One-Click Root 1発）
+### 確認済み（実機・ボタン実行 1発）
 ```
 [kp2] KALLSYMS disarm @0xffffffe122b8cb08 node=0xffffffe11d980650 pre=0xffffffe11d975014
 [hd] zero slot=... ×5   (load_module 3 + notifier 1 + kallsyms 1)
@@ -3725,7 +3725,7 @@ kernelsu 184320 2 - Live 0xffffffe1212d8000 (O)
 - `adb install -r` 成功
 
 ### 次回の検証手順
-1. One-Click Root 実行
+1. ボタン実行 実行
 2. `/sdcard/shark-late-load.log` で `KSUD_STAGE post-fs-data rc=0` /
    `KSUD_FEATURE adb_root=1 rc=0` 等を確認
 3. `adb root` → `adb shell id` が uid=0 になるか
@@ -3760,7 +3760,7 @@ vivo 他機種では **su コマンドがカーネルで名前ブロックされ
 - install 成功
 
 ### 次回の検証
-1. One-Click Root
+1. ボタン実行
 2. `grep -aE "KSUD_INSTALL|KSUD_STAGE|KSUD_FEATURE|KSUD_SUU" /sdcard/shark-late-load.log`
    → `KSUD_FEATURE adb_root=1 rc=0` 等が出るか（出れば early 実行成功）
 3. `adb root` → `adb shell id` が uid=0 か（adb_root 効いたか）
@@ -3791,7 +3791,7 @@ finit を呼んでいる **fork 孫**は、plain fork の copy_creds で
 - install 成功
 
 ### 次回検証
-1. One-Click Root
+1. ボタン実行
 2. `grep -aE "KSUD_INSTALL|KSUD_STAGE|KSUD_FEATURE|KSUD_SUU" /sdcard/shark-late-load.log`
    → 今度は孫が生きているので出るはず。特に `KSUD_FEATURE adb_root=1 rc=0`
 3. `ls -l /dev/suu`、`adb root` → `id`、だめなら `/dev/suu su`
@@ -3832,9 +3832,9 @@ echo 'id' | adb shell '<ksud path> debug su'
 ### 補足（確認済み）
 - feature set は uid0 の孫から ksuctl が通った（KSU は uid==0 を許可する実装）。
   manager 経由は不要だった
-- /dev は tmpfs なので /dev/suu は reboot で消える。One-Click Root 実行時に毎回再作成される
+- /dev は tmpfs なので /dev/suu は reboot で消える。ボタン実行 実行時に毎回再作成される
 - KO 抽出の非決定性（680360/570296/375736 variant）で missing=225→ENOEXEC になる run があり、
-  Live になるまで One-Click Root を数回要する場合がある（kptr_restrict ゼロ書きの landing 依存）
+  Live になるまで ボタン実行 を数回要する場合がある（kptr_restrict ゼロ書きの landing 依存）
 
 ### 変更（exploit/src/plant_core.inc）
 - `ksu_bringup()` を新設、fork 孫（reap されない）から実行
@@ -3872,7 +3872,7 @@ echo 'id' | adb shell '<ksud path> debug su'
 - manager の重さは主に KernelSU manager アプリ側（vivo vart + 多数アプリの Superuser 一覧）。
   root 自体は manager UI 無しで `ksud debug su` / `/dev/suu` で取れる
 - bring-up が完走した run（= su が通る run）では manager も「動作中」表示で操作できていた。
-  未完の run では degraded。One-Click Root は su が通るまで数回要する（非決定性）
+  未完の run では degraded。ボタン実行 は su が通るまで数回要する（非決定性）
 - 改善余地: bring-up を軽く（boot-completed / su_compat を外し、adb route / ksud debug su のみ）
   して manager への負荷/干渉を減らす案。要検証
 
@@ -3905,7 +3905,7 @@ echo 'id' | adb shell '<ksud path> debug su'
   2. 永続化（boot/init_boot パッチ）に移行 → runtime 注入の制約自体を回避（別アプローチ）
 
 ### 次回検証
-1. One-Click Root（軽量版）→ su 通るか + manager が軽くなったか
+1. ボタン実行（軽量版）→ su 通るか + manager が軽くなったか
 2. `grep KSUD_STAGE /sdcard/shark-late-load.log` に post-fs-data のみ（boot-completed 無し）
 3. manager の Superuser が開けるか（CPU が張り付かないか）
 
@@ -3929,7 +3929,7 @@ echo 'id' | adb shell '<ksud path> debug su'
 
 ### 検証手順
 1. KernelSU manager でモジュールを1つインストール（まだ反映されない状態）
-2. One-Click Root 実行 → post-fs-data がマウント → モジュール有りなので zygote 再起動
+2. ボタン実行 実行 → post-fs-data がマウント → モジュール有りなので zygote 再起動
 3. 全アプリ再起動後、モジュールが効いているか確認
 4. `grep KSUD_ZYGOTE /sdcard/shark-late-load.log` で RESTARTED / NO_MODULES を確認
 5. 黒画面にならず通常起動に戻ること（surfaceflinger 維持）
@@ -4004,7 +4004,7 @@ echo 'id' | adb shell '<ksud path> debug su'
   - [plant_core.inc] の finit_module 呼び出し4箇所の params を allow_shell=1 に
   - 効けば ksud feature set / install bring-up を削除でき、su が manager 非依存に
     → manager の重さは su に無関係になる
-  - 効果検証: One-Click Root 後に素の adb shell から su 相当が通るか
+  - 効果検証: ボタン実行 後に素の adb shell から su 相当が通るか
 
 **Step 1（中）**: lkm/build-kernelsu.sh（or next）で 6.18.21 KO をビルド、ストック manager 抽出をやめる
   - Docker/DDK 環境が要る（Windows なら Docker Desktop + GKI 源 + KDIR マウント）
@@ -4027,7 +4027,7 @@ echo 'id' | adb shell '<ksud path> debug su'
   → 成功すれば ksud の install/feature set bring-up 無しで su が通り、su が manager 非依存になる
 - APK SHA-256: `1A61284ECA1F5E3ABCB8D2B2C3713BBB7DD49FBEFE2058DCE31B1C30518F9483`
 
-### 検証（One-Click Root 後）
+### 検証（ボタン実行 後）
 1. `grep -a kernelsu /proc/modules` が Live（allow_shell param で finit が失敗しないこと）
    - もし ENOENT/EINVAL なら、このストック KO が allow_shell を未定義 → 別 KO が要る
 2. KSUD bring-up を介さずに shell から root が取れるか:
@@ -4249,7 +4249,7 @@ allow_shell で su が通るので、ksu_bringup の **install / feature set は
 
 ### 検証手順（端末再接続後）
 1. `adb install -r` + `adb push hybridmount-builtin-6.18.32.ko /data/local/tmp/hybridmount.ko`
-2. One-Click Root（KSU Live になる run を引く）
+2. ボタン実行（KSU Live になる run を引く）
 3. `/sdcard/shark-late-load.log` の `[hm] finit=.. errno=.. mod=..` を確認
    - finit=0 mod=1 → 6.18.32 KO が 6.18.21 で load 成功＝ABI 互換 → 次へ（rule マッピング）
    - finit=-1 errno=8(ENOEXEC)/22 → modversions/ABI 不一致 → 厳密案（GKI 6.18.21 源で再ビルド）
@@ -4305,7 +4305,7 @@ kernelsu  184320 1 - Live 0xffffffdf5d3eb000 (O)
 
 ### 使い方（ユーザー操作）
 1. Shark アプリで **「VFS Support」をオン**
-2. One-Click Root（KSU Live になる run を引く）
+2. ボタン実行（KSU Live になる run を引く）
 3. `/sdcard/shark-late-load.log` の `[hm] finit=0 errno=0 mod=1` と `/sys/module/hybridmount`
    → VFS Support 経由で hybridmount がロードされる
 
@@ -4314,7 +4314,7 @@ kernelsu  184320 1 - Live 0xffffffdf5d3eb000 (O)
   それまでは hybridmount は load されるだけで rule 未設定（VFS フックは発火しない）
 
 ## 2026-11-29 ★VFS Support 統合 動作確認★（env 経由でロード）
-- 再起動 + 「VFS Support」オン + One-Click Root の結果（実機）:
+- 再起動 + 「VFS Support」オン + ボタン実行 の結果（実機）:
   ```
   kernelsu    184320 1 - Live 0xffffffe4b7b8c000
   hybridmount  53248 0 - Live 0xffffffe4b7c53000
@@ -4362,7 +4362,7 @@ kernelsu  184320 1 - Live 0xffffffdf5d3eb000 (O)
 4. OK なら `hmctl module /data/adb/modules/<id> <uid>` で実モジュール反映
 
 ### 状況
-- dpd2605 が adb 切断中。再接続 + VFS Support オンで One-Click Root（hybridmount Live）後にテスト
+- dpd2605 が adb 切断中。再接続 + VFS Support オンで ボタン実行（hybridmount Live）後にテスト
 
 ## 2026-11-30 21:50 段階2 検証: hmctl で VFS 注入 実機成功（hybridmount Live）
 
@@ -4408,3 +4408,79 @@ kernelsu  184320 1 - Live 0xffffffdf5d3eb000 (O)
 - exploit 側: hybridmount ロード直後（post-fs-data 相当、zygote 前）に hmctl module を全有効モジュールへ
   自動適用する統合（APK に hmctl 同梱 → load_extra_ko 後に実行）。そうすれば framework 反映も起きる
 - /dev/suu が shell から見えない件（mount ns か SELinux ラベル）の確認
+
+## 2026-11-30 22:00 段階2統合: hybridmount ロード直後に全モジュール自動適用（inline 移植）
+
+### 変更（確認済み・ビルド成功）
+- exploit/src/plant_core.inc: lkm/hmctl.c の `module` ロジックを **inline C 移植**
+  - 追加関数: hm_add_rule / hm_map_dir / hm_has_content / apply_modules_vfs
+    + struct hm_payload / hm_rule_hdr（hmctl.c と同一 ABI）
+  - add_key("hybridmount", ...) をプロセス内で直接発行（CAP_SYS_ADMIN は生存孫が保持）
+  - apply_modules_vfs: `/data/adb/modules/*/` を走査し、module.prop あり・disable/remove なし・
+    system/ ありのモジュールだけを map_dir で rule 登録（uid=0=全員）。hmctl.c と同じ安全策
+    （実在ディレクトリは覆わず再帰のみ／空の新規ディレクトリ・markerはスキップ／ADD_UID は呼ばない）
+- 呼び出し位置: 生存する孫（cred==real_cred, uid0, FULLCAP）で
+  `load_extra_ko(hybridmount)` 直後・`ksu_bringup`（zygote 経路を含む）の**前**に apply_modules_vfs()
+  → KO Live かつ zygote 前にルールがカーネルへ入る
+- ガード: /sys/module/hybridmount 不在なら no-op、PYB110_VFS_NOAPPLY=1 で明示オプトアウト（手動テスト用）
+- バイナリ同梱は不要（inline 化）。既存経路（gate除去/KOバインド/親保持/早期panic解除/direct finit/
+  VFS Support env ロード）は不変
+
+### ビルド
+- .so 再コンパイル: cargo (k61821x, NDK r29.0.13113456) → libk61821x.so 499288→**502048 B**
+  - HM_APPLY / "[hm] applied" / "[hm] module" 文字列を .so 内に確認
+- APK: :app:assembleDebug 成功。APK 内 lib/arm64-v8a/libk61821x.so = 502048 B（新版同梱確認）
+- APK SHA-256: `B9F4E24756A3DED4FC11B5D21207ACF726A6438F95DF04DCBDB553BCA15C319A`
+  （app-debug.apk, 75,768,378 B）
+
+### 期待ログ（実機で VFS Support オン + ボタン実行時）
+- `/sdcard/shark-late-load.log` に:
+  ```
+  [hm] finit=0 errno=0 mod=1
+  [hm] module <id>: +N files +M dirs   (有効モジュールごと)
+  [hm] applied K modules, F files, D dirs
+  ```
+- stdout: `HM_APPLY mods=K files=F dirs=D`
+
+### 未確認・次にやること
+- 実機検証: iQOO Pad Ultra 接続中。VFS Support オン + ボタン実行で上記ログと、
+  一般 uid からモジュールファイルが見えるかを確認（APK 入れ替え + 実行はユーザー確認後）
+- framework 反映は依然として次回起動依存の可能性（zygote 再起動は本機で危険なため未実施）
+
+## 2026-11-30 22:14 ★段階2統合 実機 end-to-end 成功★（hybridmount ロード直後に全モジュール自動適用）
+
+### 検証条件（確認済み・実機 dpd2605 / iPA2691 = iQOO Pad Ultra, release 6.18.21 …gcea11336439a…）
+- 署名済み release APK を上書きインストール（署名一致でデータ保持）
+  - ビルド: `assembleRelease -PsharkVivo=true -PsharkVivo61821=false`（VIVO_IQOO_SUPPORT=true かつ
+    runnerLib=libk61821x.so になる唯一の組合せ。device は PD2606 ではないので vivo61821=false で非ブロック）
+  - APK 内 libk61821x.so=502048 B（新版）, libk61821p.so 除外
+  - **app-release.apk SHA-256: `82D4A7583D04F985661E5BA205C6727AA2BA99F17AC42EF04E4988BC81BE5CC5`**（18,760,831 B）
+- vfs_support=true / 有効モジュール vivo-global-ify / manager=me.weishu.kernelsu
+- 再起動（前回 run の kernelsu を落としてクリーン化）→ run（VFS Support オン）
+
+### 結果（/sdcard/shark-late-load.log）
+```
+[hm] finit=0 errno=0 mod=1
+[hm] module vivo-global-ify: +5 files +0 dirs
+[hm] applied 1 modules, 5 files, 0 dirs
+```
+- = load_extra_ko(hybridmount) 成功直後、ksu_bringup(zygote 経路) の前に apply_modules_vfs() が
+  inline で add_key("hybridmount") を発行し、有効モジュールの rule を全自動登録した
+- kernelsu(184320) + hybridmount(53248, Used by 3) とも Live、crash/Oops なし
+
+### ルール実効性（非 root uid 2000 から確認）
+- overlay apk 新規注入: GmsConfigOverlayGSA.apk(8542B) / treble-overlay-volte-framework.apk(16734B)
+  → `/system/product/overlay` と `/product/overlay` の両方に出現・読める
+- 上書き: cn_feature.xml(126B, 両パス md5 一致) / nr_product_country.xml(backing 実体 0B とmd5一致)
+- module の system/product は ../product への symlink。backing はそこにあり、
+  rule は symlink 解決後の実 inode に付くため /system 側・/product 側の双方で見える（hmctl 手動時と同挙動）
+
+### 確定した到達点
+- hybridmount(VFS provider) の自動ロード + **有効モジュールへの rule 自動適用**が exploit に統合され、
+  「VFS Support オン + run」だけで hybridmount ロード直後・zygote 前に全モジュールが VFS 注入される
+- 手動 hmctl 不要。バイナリ同梱せず inline C 化（CAP_SYS_ADMIN は生存孫が保持）
+
+### 未確認・推測（据え置き）
+- 推測: boot 後ロードのため overlay apk/sysconfig の framework 反映は次回起動依存の可能性
+  （zygote 再起動は本機で危険なため未実施）。ファイル可視性＝VFS フックの実動作は確認済み
+- 永続化なし（再起動でルール消滅、毎回 run で再適用される設計）
